@@ -17,16 +17,16 @@ export function DailyView() {
   });
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-7 gap-4 min-h-[500px]">
+    <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-4 h-full pb-6">
       {days.map((day) => {
         const isActive = day === activeDay;
         return (
           <div 
             key={day} 
             className={cn(
-              "transition-all duration-500 h-full",
-              focusMode && !isActive && "focus-mode-blur scale-95",
-              focusMode && isActive && "focus-mode-active"
+              "transition-all duration-700 h-full min-h-0",
+              focusMode && !isActive && "focus-mode-blur scale-[0.98]",
+              focusMode && isActive && "focus-mode-active scale-100"
             )}
           >
             <DailyColumn date={day} />

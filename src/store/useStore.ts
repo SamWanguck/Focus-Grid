@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { v4 as uuidv4 } from 'uuid';
-import { addDays, startOfWeek, format, isSameDay } from 'date-fns';
+import { format } from 'date-fns';
 
 export type Quadrant = 'urgent-important' | 'urgent-not-important' | 'not-urgent-important' | 'not-urgent-not-important';
 
@@ -24,7 +24,7 @@ interface FocusGridState {
     initialTime: number;
   };
   inbox: string[];
-  selectedQuadrant: Quadrant | null;
+  filterQuadrant: Quadrant | null;
 
   // Actions
   addTask: (text: string, date: string, quadrant: Quadrant) => void;
@@ -32,19 +32,21 @@ interface FocusGridState {
   updateTask: (id: string, updates: Partial<Task>) => void;
   deleteTask: (id: string) => void;
   setFocusMode: (enabled: boolean) => void;
+  toggleFocusMode: () => void;
   setActiveDay: (date: string) => void;
   setTimer: (minutes: number) => void;
   startTimer: () => void;
-  stopTimer: () => void;
+  pauseTimer: () => void;
+  resetTimer: () => void;
   tickTimer: () => void;
   addToInbox: (text: string) => void;
-  processInbox: () => void;
-  setSelectedQuadrant: (quadrant: Quadrant | null) => void;
+  processBrainDump: (text: string) => void;
+  setFilterQuadrant: (quadrant: Quadrant | null) => void;
 }
 
 export const useStore = create<FocusGridState>()(
   persist(
-    (set, get) => ({
+    (set) => ({
       tasks: [],
       focusMode: false,
       activeDay: format(new Date(), 'yyyy-MM-dd'),
@@ -54,7 +56,7 @@ export const useStore = create<FocusGridState>()(
         initialTime: 25 * 60,
       },
       inbox: [],
-      selectedQuadrant: null,
+      filterQuadrant: null,
 
       addTask: (text, date, quadrant) => set((state) => ({
         tasks: [...state.tasks, {
@@ -80,6 +82,8 @@ export const useStore = create<FocusGridState>()(
       })),
 
       setFocusMode: (enabled) => set({ focusMode: enabled }),
+      
+      toggleFocusMode: () => set((state) => ({ focusMode: !state.focusMode })),
 
       setActiveDay: (date) => set({ activeDay: date }),
 
@@ -95,8 +99,15 @@ export const useStore = create<FocusGridState>()(
         timer: { ...state.timer, active: true }
       })),
 
-      stopTimer: () => set((state) => ({
+      pauseTimer: () => set((state) => ({
         timer: { ...state.timer, active: false }
+      })),
+
+      resetTimer: () => set((state) => ({
+        timer: {
+          active: false,
+          timeLeft: state.timer.initialTime,
+        }
       })),
 
       tickTimer: () => set((state) => {
@@ -110,16 +121,22 @@ export const useStore = create<FocusGridState>()(
         inbox: [...state.inbox, text]
       })),
 
-      processInbox: () => {
-        const { inbox, addTask, activeDay } = get();
-        inbox.forEach(text => {
-          // Stub AI processing: just add as non-urgent-important for current day
-          addTask(text, activeDay, 'not-urgent-important');
-        });
-        set({ inbox: [] });
-      },
+      processBrainDump: (text) => set((state) => {
+        const lines = text.split('\n').filter(line => line.trim());
+        const newTasks = lines.map(line => ({
+          id: uuidv4(),
+          text: line.trim(),
+          completed: false,
+          date: state.activeDay,
+          quadrant: 'not-urgent-important' as Quadrant,
+          estimated_pomodoros: 1,
+        }));
+        return {
+          tasks: [...state.tasks, ...newTasks]
+        };
+      }),
 
-      setSelectedQuadrant: (quadrant) => set({ selectedQuadrant: quadrant }),
+      setFilterQuadrant: (quadrant) => set({ filterQuadrant: quadrant }),
     }),
     {
       name: 'focusgrid-storage',
