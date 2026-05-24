@@ -1,8 +1,7 @@
 'use client';
 
 import { useStore } from '@/store/useStore';
-import { Switch } from '@/components/ui/switch'; // I'll build a simple one
-import { Moon, Sun, Focus } from 'lucide-react';
+import { Focus } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export function FocusToggle() {
